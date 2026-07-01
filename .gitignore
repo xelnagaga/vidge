@@ -1,0 +1,14 @@
+.DS_Store
+
+# Generated project output from using the skill
+etsy-ins-ad-*/
+outputs/
+assets/
+variants/
+NOTES.md
+
+# Local editor and environment files
+.idea/
+.vscode/
+*.swp
+*.swo
