@@ -29,6 +29,8 @@ description: Use when the user gives an Etsy listing URL and asks to create or r
 - If the listing contains multiple playable videos, treat them as a required video set. Download every usable real `.mp4`, number them consistently, and intercut footage from multiple distinct listing videos in every final variant unless only one video remains usable after documented retries. Do not use only the first, longest, cleanest, or easiest-to-download video when more usable listing videos exist.
 - Create a click-worthy Instagram profile cover; never rely on the accidental first frame.
 - Keep the product dominant. Text is secondary, compact, and placed per shot in available negative space; do not use one fixed lower band or full-width black text blocks.
+- Treat Meta/Facebook/Instagram Stories and Reels safe-zone guardrails as a hard text constraint. For every 1080x1920 output, reserve the top 320px for profile/header UI and the bottom 420px for CTA/link UI. Keep all readable text, captions, sticker words, badges, logo/shop-name lockups, and video CTA copy fully inside `x=90..990` and `y=320..1500`; preferred text placement is `y=380..1420`. Product media and non-text motion may be full bleed, but readable words must never enter the unsafe top or bottom bands at any keyframe.
+- Do not render bottom CTA buttons, lower-third text bands, or `Shop now` style overlays inside the video. If CTA copy is needed, use one compact line in the middle-safe area or rely on the platform CTA button.
 - Preserve the original color of listing images and videos. Do not add full-frame color overlays, LUT-style grading, blend layers, or background-removal treatments that change the product media's overall tone.
 - Decorative graphics, text, shadows, borders, flashes, and motion are allowed, but they must not recolor the whole frame or make the product media look different from the source assets.
 - Output `outputs/final-01.mp4` through `outputs/final-05.mp4` as H.264, 1080x1920, 30fps, 15-18 seconds.
@@ -130,6 +132,8 @@ printf '%s\n' 01 02 03 04 05 | xargs -I{} -P 5 bash -c \
    - Do not use care instructions, size charts, policy images, black title cards, or text-heavy frames as the cover.
    - Use no cover text or one short unnumbered phrase only. No black text band on the cover.
    - Make a text placement map in `NOTES.md`: for each variant scene, place text in that shot's negative space based on the product angle/crop. Use different positions when the product moves.
+   - The text placement map must include a Meta safe-zone pass for every visible phrase: scene/time, phrase, intended `x,y,w,h` or anchor plus max width, and confirmation that the full rendered text box stays inside `x=90..990` and `y=320..1500` throughout its animation. If the only usable negative space is in the top 320px or bottom 420px, use no text for that shot.
+   - Covers that include text must use the same safe-zone bounds; otherwise prefer no cover text. Never place cover text near the top profile area or bottom CTA area.
    - Keep text area compact, usually under 20% of the frame. Use no panel, subtle shadow/outline, or a light translucent blur; avoid solid black rectangles.
 
 11. Build the HyperFrames compositions:
@@ -139,6 +143,8 @@ printf '%s\n' 01 02 03 04 05 | xargs -I{} -P 5 bash -c \
    - Use `assets/audio/bgm-01.mp3` through `assets/audio/bgm-05.mp3` as the variant soundtracks.
    - Give each variant its own visual treatment and typography treatment from the variant card: layout rhythm, text position, font stack, weight, case, outline/shadow, accent shape, and caption motion should not all match another variant.
    - Create `outputs/` if needed and keep every visible on-video and cover phrase in `outputs/video-copy.txt`, one phrase per line, before rendering. This file is the text audit source of truth and must not include standalone digits or numeric sequence labels.
+   - Define reusable safe-zone CSS variables or constants in every variant: left `90px`, right `90px`, top `320px`, bottom `420px`, text max width `900px`, and safe bottom edge `1500px`. Clamp or position text containers against these values instead of anchoring to viewport top/bottom.
+   - Add `data-safe-text` to every HTML element that renders readable words, including hooks, benefits, stickers, shop names, CTA phrases, badges, and cover text if generated from HTML. Text animations must keep the full bounding box inside the safe rectangle at start, middle, and end; do not slide text in from or out through the top or bottom guardrail.
    - Use listing video footage prominently when available, ideally in the first 8 seconds or the 0:08-0:13 groove/drop section. Recut, crop, speed-ramp, or loop it differently per variant.
    - When 2 or more usable listing videos exist, every variant must visibly mix at least 2 distinct source videos with beat-aligned cuts, split-screen, quick alternation, match cuts, or another intentional recut structure. Do not satisfy the requirement by using a single video plus still images, by hiding a second video under text, or by using another video only as a static poster frame.
    - When more usable listing videos exist than fit naturally in one variant, distribute them across the 5 variants and maintain the `NOTES.md` coverage plan so every usable video appears at least once in the final ad set.
@@ -147,7 +153,7 @@ printf '%s\n' 01 02 03 04 05 | xargs -I{} -P 5 bash -c \
    - 0:00-0:02: start on the strongest downbeat or 0.3s before the drop, dynamic/action first frame, English hook within 0.3s, white flash/zoom accent on the first beat. The hook benefit must differ across all 5 variants.
    - 0:02-0:08: beat-synced product/detail cuts, usually 0.7-1.3s each, English benefit copy, light zoom/pan.
    - 0:08-0:13: product video or strongest use image on the groove/drop, minimal copy.
-   - 0:13-0:17/18: CTA lands on a clear beat; use shop name plus non-price CTA such as `Made to stand out`, `Grab yours now`, and `Tap link in bio to shop`.
+   - 0:13-0:17/18: CTA lands on a clear beat, but it must stay inside the safe rectangle, usually around the middle-lower safe area above `y=1350`. Use shop name plus non-price CTA such as `Made to stand out`, `Grab yours now`, and `Tap link in bio to shop`, or omit video CTA text and rely on the platform CTA when the product fills the safe area.
    - Align scene changes, flash accents, zoom punches, and text reveals to each variant beat map. Do not use random evenly spaced cuts when the BGM has clear beats.
    - Use quick cuts plus subtle zooms. Do not mix CSS transitions with shader transitions.
    - Re-encode source videos with short keyframes if HyperFrames warns about sparse keyframes:
@@ -161,10 +167,17 @@ ffmpeg -y -i assets/source/product-video.mp4 -c:v libx264 -r 30 -g 30 -keyint_mi
    - If HyperFrames exposes ffmpeg encoder options, check available hardware encoders with `ffmpeg -hide_banner -encoders | rg 'h264_(videotoolbox|nvenc|qsv|vaapi)'` and `npx hyperframes render --help | rg -i 'encoder|codec|ffmpeg|hardware|videotoolbox|nvenc|qsv|vaapi'`. Use a hardware H.264 encoder only when you can keep the same resolution, fps, quality/bitrate target, and H.264 output contract.
    - For direct-render vidge requests, snapshots and contact sheets are QC aids, not user approval gates. Fix objective failures and continue to render without pausing for approval.
    - Generate 3 QC snapshots first: hook, mid/drop product moment, and CTA. If automated checks fail or the edit feels uncertain, rerun expanded snapshots with `--at 1,3,5,7,10,15`.
+   - Before final render, run a DOM safe-zone audit at 1080x1920 for each variant. Use Playwright, Chrome, or an equivalent browser-driven check to measure every `[data-safe-text]` bounding box at representative times including hook, mid/drop, and CTA. Write `outputs/qc-safe-zone.txt`; it must report `PASS` for each variant and no boxes outside `x=90..990` and `y=320..1500`. If automatic measurement is not possible, create snapshots with visible top/bottom guardrail overlays and manually fix every phrase before rendering.
+   - Treat safe-zone audit failure as a render blocker. Do not run the final render command until `outputs/qc-safe-zone.txt` exists and contains no `fail`, `outside`, `violation`, or `unsafe` lines.
 
 ```bash
+set -euo pipefail
+
 mkdir -p outputs
 PARALLEL_RENDER_JOBS="${PARALLEL_RENDER_JOBS:-2}"
+
+test -s outputs/qc-safe-zone.txt
+! rg -ni 'fail|outside|violation|unsafe' outputs/qc-safe-zone.txt
 
 printf '%s\n' 01 02 03 04 05 | xargs -I{} -P "$PARALLEL_RENDER_JOBS" bash -c '
   n="$1"
@@ -189,6 +202,7 @@ test -s outputs/video-copy.txt
 ```
 
    - Use automated QC to narrow human review: inspect `outputs/final-*.ffprobe.txt`, `assets/audio/bgm-*.ffprobe.txt`, and the 3 snapshots per variant before opening full contact sheets.
+   - Inspect `outputs/qc-safe-zone.txt` or the guardrail-overlay snapshots. No readable text, text badge, shop-name lockup, or video CTA may overlap the top profile/header band or bottom CTA/link band. Fix and rerender any variant with a safe-zone violation, even if the video otherwise looks good.
    - For source-color fidelity, create `outputs/qc-color-pairs.csv` with `source_asset,rendered_snapshot` pairs for representative scenes. If ImageMagick is available, compare average RGB and only manually review pairs with large deltas or suspicious tint:
 
 ```bash
