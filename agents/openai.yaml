@@ -1,4 +1,4 @@
 interface:
   display_name: "Vidge"
   short_description: "Create Etsy ad videos and captions"
-  default_prompt: "Use $vidge to turn this Etsy listing into five 9:16 Instagram/TikTok ad videos with covers, captions, and hashtags: {url}"
+  default_prompt: "Use $vidge to turn this Etsy listing into six 9:16 Instagram/TikTok ads: five distinct music-led videos plus one English narrated product introduction, all with covers, captions, and hashtags: {url}"
